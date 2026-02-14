@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WCS Timing Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 8px;
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.4em;
+                margin-bottom: 4px;
+            }
+        }
+
+        .author {
+            text-align: center;
+            color: rgba(255,255,255,0.75);
+            font-size: 0.9em;
+            margin-bottom: 6px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .author {
+                font-size: 0.8em;
+                margin-bottom: 4px;
+            }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        @media (max-width: 768px) {
+            .subtitle {
+                font-size: 0.85em;
+                margin-bottom: 12px;
+            }
+        }
+
+        .timeline-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .timeline-container {
+                padding: 10px;
+                margin-bottom: 12px;
+            }
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-header {
+                margin-bottom: 10px;
+                gap: 8px;
+            }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .button-group {
+                gap: 6px;
+            }
+        }
+
+        .timeline-info {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-info {
+                font-size: 1em;
+            }
+        }
+
+        .clear-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background 0.3s;
+            touch-action: manipulation;
+        }
+
+        .clear-btn:hover {
+            background: #ee5a52;
+        }
+
+        .autocomplete-btn {
+            background: #51cf66;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background 0.3s;
+            touch-action: manipulation;
+        }
+
+        .autocomplete-btn:hover {
+            background: #40c057;
+        }
+
+        .autocomplete-btn:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .clear-btn, .autocomplete-btn {
+                padding: 10px 12px;
+                font-size: 0.8em;
+            }
+        }
+
+        .timeline-wrapper {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 10px;
+        }
+
+        .scroll-handle {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            user-select: none;
+            touch-action: pan-x;
+            min-width: 800px;
+            margin-top: 5px;
+            display: none;
+            background: rgba(248, 249, 250, 0.5);
+            border-radius: 6px;
+        }
+
+        @media (max-width: 768px) {
+            .scroll-handle {
+                display: flex;
+                min-width: 1280px;
+            }
+        }
+
+        .scroll-handle:active {
+            cursor: grabbing;
+            background: rgba(248, 249, 250, 0.8);
+        }
+
+        .scroll-handle-bar {
+            width: 60px;
+            height: 4px;
+            background: #adb5bd;
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        .timeline {
+            position: relative;
+            height: 100px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px dashed #dee2e6;
+            display: flex;
+            min-width: 800px;
+        }
+
+        @media (max-width: 768px) {
+            .timeline {
+                height: 65px;
+                min-width: 1280px;
+            }
+        }
+
+        .timeline-markers {
+            display: flex;
+            width: 100%;
+            position: relative;
+        }
+
+        .marker {
+            flex: 1;
+            height: 100%;
+            border-right: 1px solid #dee2e6;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .marker {
+                font-size: 0.7em;
+            }
+        }
+
+        .marker:last-child {
+            border-right: none;
+        }
+
+        .marker.phrase-boundary {
+            border-right: 3px solid #667eea;
+        }
+
+        .placed-card {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 70px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            color: white;
+            cursor: grab;
+            transition: box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            touch-action: none;
+            user-select: none;
+        }
+
+        @media (max-width: 768px) {
+            .placed-card {
+                height: 50px;
+                font-size: 1em;
+            }
+        }
+
+        .placed-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .placed-card.dragging {
+            opacity: 0.3;
+            cursor: grabbing;
+        }
+
+        .drag-preview {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 70px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            color: white;
+            opacity: 0.7;
+            pointer-events: none;
+            border: 2px dashed white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .drag-preview {
+                height: 50px;
+                font-size: 1em;
+            }
+        }
+
+        .placed-card.accelerated::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 30%;
+            background: linear-gradient(to right, rgba(46, 213, 115, 0.8), transparent);
+            pointer-events: none;
+            border-radius: 6px 0 0 6px;
+        }
+
+        .count-display {
+            display: flex;
+            margin-top: 4px;
+            min-width: 800px;
+        }
+
+        @media (max-width: 768px) {
+            .count-display {
+                min-width: 1280px;
+            }
+        }
+
+        .count-number {
+            flex: 1;
+            font-size: 0.8em;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .count-number {
+                font-size: 0.65em;
+            }
+        }
+
+        .palette-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .palette-container {
+                padding: 10px;
+            }
+        }
+
+        .combinations-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .combinations-container {
+                padding: 10px;
+                margin-bottom: 12px;
+            }
+        }
+
+        .combinations-header-wrapper {
+            margin-bottom: 15px;
+        }
+
+        .combinations-header {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .combinations-header {
+                font-size: 0.95em;
+                margin-bottom: 8px;
+            }
+        }
+
+        .combinations-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .combinations-list {
+                gap: 8px;
+            }
+        }
+
+        .combination-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            color: #495057;
+            border: 2px solid #dee2e6;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        @media (max-width: 768px) {
+            .combination-item {
+                padding: 7px 10px;
+                font-size: 0.85em;
+            }
+        }
+
+        .combination-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        }
+
+        .combination-item:active {
+            transform: translateY(0);
+        }
+
+        .mini-card {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.9em;
+            color: white;
+            min-width: 32px;
+        }
+
+        @media (max-width: 768px) {
+            .mini-card {
+                padding: 5px 8px;
+                font-size: 0.85em;
+                min-width: 28px;
+            }
+        }
+
+        .mini-card-2 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .mini-card-4 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .mini-card-6 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .mini-card-8 { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+
+        .multiplier {
+            font-weight: 600;
+            color: #495057;
+            margin: 0 4px;
+        }
+
+        .separator {
+            color: #6c757d;
+            margin: 0 4px;
+        }
+
+        .no-combinations {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        .palette-header {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .palette-header {
+                font-size: 1.1em;
+                margin-bottom: 10px;
+            }
+        }
+
+        .card-palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .card-palette {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+        }
+
+        .card {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.2em;
+            color: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        @media (max-width: 768px) {
+            .card {
+                padding: 12px 8px;
+                font-size: 1em;
+            }
+        }
+
+        .card:active {
+            transform: scale(0.95);
+        }
+
+        .card-2 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-3 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .card-4 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .card-5 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .card-6 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .card-7 { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+        .card-8 { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .stats {
+                gap: 8px;
+                padding: 8px;
+                margin-top: 10px;
+            }
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .stat-value {
+                font-size: 1.3em;
+            }
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .stat-label {
+                font-size: 0.75em;
+            }
+        }
+
+        .undo-btn {
+            background: #868e96;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: all 0.3s;
+            touch-action: manipulation;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .undo-btn:hover:not(:disabled) {
+            background: #495057;
+            transform: translateY(-1px);
+        }
+
+        .undo-btn:disabled {
+            background: #dee2e6;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 768px) {
+            .undo-btn {
+                padding: 10px 20px;
+                font-size: 0.9em;
+            }
+        }
+
+        .drop-hint {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #adb5bd;
+            font-size: 1.1em;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .drop-hint {
+                font-size: 0.9em;
+            }
+        }
+
+        .scroll-hint {
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.85em;
+            margin-top: 8px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .scroll-hint {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WCS Timing Visualizer</h1>
+        <p class="author">by Daniel Olondriz</p>
+        <p class="subtitle">Click pattern cards to add them to the 64-count phrase</p>
+
+        <div class="timeline-container">
+            <div class="timeline-header">
+                <div class="timeline-info">
+                    <span id="used-counts">0</span> / 64 counts used
+                </div>
+                <div class="button-group">
+                    <button class="autocomplete-btn" onclick="autocomplete()">Autocomplete to 32</button>
+                    <button class="clear-btn" onclick="clearTimeline()">Clear Timeline</button>
+                </div>
+            </div>
+
+            <div class="timeline-wrapper" id="timeline-wrapper">
+                <div class="timeline" id="timeline">
+                    <div class="drop-hint" id="drop-hint">Click cards below to add patterns</div>
+                    <div class="timeline-markers" id="timeline-markers"></div>
+                </div>
+                <div class="count-display" id="count-display"></div>
+                <div class="scroll-handle">
+                    <div class="scroll-handle-bar"></div>
+                </div>
+            </div>
+            
+            <p class="scroll-hint">← Swipe the bar or timeline to scroll →</p>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="patterns-placed">0</div>
+                    <div class="stat-label">Patterns</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="remaining-counts">64</div>
+                    <div class="stat-label">Remaining</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="completion">0%</div>
+                    <div class="stat-label">Complete</div>
+                </div>
+                <div class="stat">
+                    <button class="undo-btn" id="undo-btn" onclick="undo()" disabled>
+                        ↶ Undo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="combinations-container">
+            <div class="combinations-header-wrapper">
+                <div class="combinations-header">
+                    Possible Autocomplete Patterns (to 
+                    <input type="number" id="autocomplete-target" value="32" min="1" max="64" 
+                        style="width:3em; font-size:inherit; font-weight:inherit; color:inherit; border:none; border-bottom:2px solid #667eea; background:transparent; text-align:center; outline:none; padding:0 2px;">
+                    ) — Click to use
+                </div>
+            </div>
+            <div class="combinations-list" id="combinations-list">
+            </div>
+        </div>
+
+        <div class="palette-container">
+            <div class="palette-header">Pattern Library</div>
+            <div class="card-palette">
+                <div class="card card-2" data-counts="2">2 Count</div>
+                <div class="card card-4" data-counts="4">4 Count</div>
+                <div class="card card-6" data-counts="6">6 Count</div>
+                <div class="card card-8" data-counts="8">8 Count</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_COUNTS = 64;
+        let placedCards = [];
+        let usedCombinations = new Set();
+        let actionHistory = []; // Track actions for undo
+
+        // Find all possible combinations of 6s and 8s that sum to target
+        function findCombinations(target) {
+            const combinations = [];
+            
+            // 6a + 8b = target
+            // We need to find all valid (a, b) where a, b >= 0
+            for (let eights = 0; eights * 8 <= target; eights++) {
+                const remainder = target - (eights * 8);
+                if (remainder % 6 === 0) {
+                    const sixes = remainder / 6;
+                    combinations.push({ twos: 0, fours: 0, sixes, eights });
+                }
+            }
+            
+            return combinations;
+        }
+
+        // Find combinations using all pattern types (2, 4, 6, 8)
+        function findCombinationsWithAccelerations(target) {
+            const combinations = [];
+            
+            // 2a + 4b + 6c + 8d = target
+            // This generates many combinations, so we'll find a representative sample
+            for (let eights = 0; eights * 8 <= target; eights++) {
+                for (let sixes = 0; sixes * 6 <= target - (eights * 8); sixes++) {
+                    for (let fours = 0; fours * 4 <= target - (eights * 8) - (sixes * 6); fours++) {
+                        const remainder = target - (eights * 8) - (sixes * 6) - (fours * 4);
+                        if (remainder % 2 === 0) {
+                            const twos = remainder / 2;
+                            combinations.push({ twos, fours, sixes, eights });
+                        }
+                    }
+                }
+            }
+            
+            return combinations;
+        }
+
+        // Convert combination to array of card counts
+        function combinationToCards(combo) {
+            const cards = [];
+            for (let i = 0; i < (combo.twos || 0); i++) {
+                cards.push(2);
+            }
+            for (let i = 0; i < (combo.fours || 0); i++) {
+                cards.push(4);
+            }
+            for (let i = 0; i < (combo.sixes || 0); i++) {
+                cards.push(6);
+            }
+            for (let i = 0; i < (combo.eights || 0); i++) {
+                cards.push(8);
+            }
+            return cards;
+        }
+
+        // Shuffle array randomly
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Autocomplete function
+        function autocomplete(specificCombo = null) {
+            // Calculate actual used counts by finding where the last card ends
+            const currentUsed = placedCards.length > 0
+                ? Math.max(...placedCards.map(card => card.position + card.counts))
+                : 0;
+            
+            if (currentUsed >= TOTAL_COUNTS) {
+                alert('Already at 64 counts - timeline is full!');
+                return;
+            }
+
+            // Always autocomplete to 32 or 64
+            let target;
+            if (currentUsed < 32) {
+                target = 32;
+            } else {
+                target = 64;
+            }
+            
+            const remaining = target - currentUsed;
+
+            if (remaining <= 0) {
+                alert(`Already at ${target} counts!`);
+                return;
+            }
+
+            if (remaining < 6) {
+                alert(`Only ${remaining} counts remaining - can't fill with 6 or 8 count patterns!`);
+                return;
+            }
+
+            const combinations = findCombinations(remaining);
+
+            if (combinations.length === 0) {
+                alert(`Can't fill ${remaining} counts!`);
+                return;
+            }
+
+            let selectedCombo;
+
+            // If a specific combination was provided, use it
+            if (specificCombo) {
+                selectedCombo = specificCombo;
+            } else {
+                // Original random selection logic
+                // If we've used all combinations, reset
+                if (usedCombinations.size >= combinations.length) {
+                    usedCombinations.clear();
+                }
+
+                // Find an unused combination
+                if (combinations.length === 1) {
+                    selectedCombo = combinations[0];
+                } else {
+                    // Try to find a combination we haven't used
+                    const unusedCombos = combinations.filter(combo => {
+                        const key = `${combo.twos || 0}-${combo.fours || 0}-${combo.sixes || 0}-${combo.eights || 0}`;
+                        return !usedCombinations.has(key);
+                    });
+
+                    if (unusedCombos.length > 0) {
+                        selectedCombo = unusedCombos[Math.floor(Math.random() * unusedCombos.length)];
+                    } else {
+                        // All have been used, pick randomly and reset
+                        usedCombinations.clear();
+                        selectedCombo = combinations[Math.floor(Math.random() * combinations.length)];
+                    }
+                }
+            }
+
+            // Mark this combination as used
+            const comboKey = `${selectedCombo.twos || 0}-${selectedCombo.fours || 0}-${selectedCombo.sixes || 0}-${selectedCombo.eights || 0}`;
+            usedCombinations.add(comboKey);
+
+            // Convert to cards and shuffle
+            const cards = shuffleArray(combinationToCards(selectedCombo));
+
+            // Find starting position
+            let nextPosition = 0;
+            if (placedCards.length > 0) {
+                const lastCard = placedCards.reduce((max, card) => 
+                    (card.position + card.counts > max.position + max.counts) ? card : max
+                );
+                nextPosition = lastCard.position + lastCard.counts;
+            }
+
+            // Add cards
+            const addedCardIds = [];
+            cards.forEach(count => {
+                const cardClass = `card-${count}`;
+                const id = Date.now() + Math.random(); // Ensure unique IDs
+                placedCards.push({ id, position: nextPosition, counts: count, cardClass });
+                addedCardIds.push(id);
+                nextPosition += count;
+            });
+
+            // Track this autocomplete action for undo
+            actionHistory.push({ cardIds: addedCardIds, type: 'autocomplete', targetBefore: parseInt(document.getElementById('autocomplete-target').value) || 32 });
+
+            updateTimeline();
+        }
+
+        // Initialize timeline markers
+        function initTimeline() {
+            const markersContainer = document.getElementById('timeline-markers');
+            for (let i = 1; i <= TOTAL_COUNTS; i++) {
+                const marker = document.createElement('div');
+                marker.className = 'marker';
+                if (i % 8 === 0 && i !== TOTAL_COUNTS) {
+                    marker.className += ' phrase-boundary';
+                }
+                marker.textContent = i;
+                markersContainer.appendChild(marker);
+            }
+
+            // Initialize count display
+            const countDisplay = document.getElementById('count-display');
+            for (let i = 1; i <= TOTAL_COUNTS; i++) {
+                const count = document.createElement('div');
+                count.className = 'count-number';
+                count.textContent = i;
+                countDisplay.appendChild(count);
+            }
+        }
+
+        // Setup click events for palette cards
+        document.querySelectorAll('.card-palette .card').forEach(card => {
+            card.addEventListener('click', handleCardClick);
+        });
+
+        function handleCardClick(e) {
+            const counts = parseInt(e.target.dataset.counts);
+            const cardClass = e.target.className.split(' ')[1];
+            
+            // Find the next available position (end of all placed cards)
+            let nextPosition = 0;
+            if (placedCards.length > 0) {
+                const lastCard = placedCards.reduce((max, card) => 
+                    (card.position + card.counts > max.position + max.counts) ? card : max
+                );
+                nextPosition = lastCard.position + lastCard.counts;
+            }
+
+            const cardId = addCard(nextPosition, counts, cardClass);
+            if (cardId) {
+                // Track this action for undo
+                actionHistory.push({ cardIds: [cardId], type: 'single', targetBefore: parseInt(document.getElementById('autocomplete-target').value) || 32 });
+            }
+            updateTimeline();
+        }
+
+        function addCard(position, counts, cardClass) {
+            // Check if card fits
+            if (position + counts > TOTAL_COUNTS) {
+                alert('Pattern doesn\'t fit in the remaining space!');
+                return null;
+            }
+
+            const id = Date.now() + Math.random();
+            placedCards.push({ id, position, counts, cardClass });
+            return id;
+        }
+
+        function removeCard(id) {
+            const cardIndex = placedCards.findIndex(c => c.id === id);
+            if (cardIndex === -1) return;
+
+            // Remove this card and all cards after it
+            placedCards = placedCards.slice(0, cardIndex);
+            
+            // Clear undo history since manual removal changes state
+            actionHistory = [];
+            
+            updateTimeline();
+        }
+
+        function updateTimeline() {
+            const timeline = document.getElementById('timeline');
+            const rect = timeline.getBoundingClientRect();
+            const timelineWidth = timeline.scrollWidth;
+            const countWidth = timelineWidth / TOTAL_COUNTS;
+
+            // Remove existing placed cards
+            document.querySelectorAll('.placed-card').forEach(el => el.remove());
+
+            // Hide/show drop hint
+            const dropHint = document.getElementById('drop-hint');
+            dropHint.style.display = placedCards.length === 0 ? 'flex' : 'none';
+
+            // Setup drop zone for timeline
+            timeline.ondragover = (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                
+                // Update preview position
+                if (window.draggedCardId && window.draggedCardIndex !== undefined) {
+                    const draggedCard = placedCards[window.draggedCardIndex];
+                    if (draggedCard) {
+                        updateDragPreview(e, countWidth, window.draggedCardIndex, draggedCard);
+                    }
+                }
+            };
+
+            timeline.ondrop = (e) => {
+                e.preventDefault();
+                handleDrop(e, countWidth);
+            };
+
+            // Add placed cards
+            placedCards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `placed-card ${card.cardClass}`;
+                
+                // Check if this card is accelerated (overlaps previous by exactly 2 counts)
+                if (index > 0) {
+                    const prevCard = placedCards[index - 1];
+                    const expectedNormalPosition = prevCard.position + prevCard.counts;
+                    const expectedAccelPosition = prevCard.position + prevCard.counts - 2;
+                    
+                    if (card.position === expectedAccelPosition) {
+                        cardEl.classList.add('accelerated');
+                    }
+                }
+                
+                cardEl.style.left = `${card.position * countWidth}px`;
+                cardEl.style.width = `${card.counts * countWidth}px`;
+                cardEl.textContent = `${card.counts}`;
+                cardEl.draggable = true;
+                cardEl.dataset.cardId = card.id;
+
+                // Setup drag for placed cards (desktop)
+                let mouseDownTime = 0;
+                let hasDragged = false;
+                
+                cardEl.addEventListener('mousedown', (e) => {
+                    mouseDownTime = Date.now();
+                    hasDragged = false;
+                });
+                
+                cardEl.addEventListener('dragstart', (e) => {
+                    hasDragged = true;
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', card.id);
+                    cardEl.classList.add('dragging');
+                    window.draggedCardId = card.id;
+                    window.draggedCardIndex = index;
+                });
+
+                cardEl.addEventListener('dragend', (e) => {
+                    cardEl.classList.remove('dragging');
+                    window.draggedCardId = null;
+                    window.draggedCardIndex = null;
+                    
+                    // Remove preview
+                    const preview = document.querySelector('.drag-preview');
+                    if (preview) {
+                        preview.remove();
+                    }
+                });
+
+                cardEl.addEventListener('click', (e) => {
+                    // If no drag happened, remove the card
+                    if (!hasDragged) {
+                        removeCard(card.id);
+                    }
+                    hasDragged = false;
+                    e.stopPropagation();
+                });
+
+                // Touch events for mobile
+                let touchStartX = 0;
+                let touchStartY = 0;
+                let touchStartTime = 0;
+                let isDragging = false;
+                let longPressTimer = null;
+                let hasMoved = false;
+                
+                cardEl.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    touchStartTime = Date.now();
+                    isDragging = false;
+                    hasMoved = false;
+                    
+                    // Start long-press timer (150ms)
+                    longPressTimer = setTimeout(() => {
+                        isDragging = true;
+                        window.draggedCardId = card.id;
+                        window.draggedCardIndex = index;
+                        cardEl.classList.add('dragging');
+                        
+                        // Vibrate on mobile to indicate drag started
+                        if (navigator.vibrate) {
+                            navigator.vibrate(50);
+                        }
+                    }, 150);
+                    
+                    // Don't stop propagation - allow scrolling to potentially start
+                });
+
+                cardEl.addEventListener('touchmove', (e) => {
+                    const touchMoveX = e.touches[0].clientX;
+                    const touchMoveY = e.touches[0].clientY;
+                    const distanceX = Math.abs(touchMoveX - touchStartX);
+                    const distanceY = Math.abs(touchMoveY - touchStartY);
+                    
+                    // If moved more than 10px in any direction, mark as moved
+                    if (distanceX > 10 || distanceY > 10) {
+                        hasMoved = true;
+                    }
+                    
+                    // If moved more than 5px before long-press completes, cancel long-press
+                    if ((distanceX > 5 || distanceY > 5) && !isDragging) {
+                        clearTimeout(longPressTimer);
+                    }
+                    
+                    if (isDragging) {
+                        // Update preview position during drag
+                        const fakeEvent = {
+                            clientX: e.touches[0].clientX,
+                            preventDefault: () => {}
+                        };
+                        updateDragPreview(fakeEvent, countWidth, index, card);
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                    // Don't stop propagation if not dragging - allow scrolling
+                });
+
+                cardEl.addEventListener('touchend', (e) => {
+                    clearTimeout(longPressTimer);
+                    
+                    // Remove preview
+                    const preview = document.querySelector('.drag-preview');
+                    if (preview) {
+                        preview.remove();
+                    }
+                    
+                    if (isDragging) {
+                        // Handle drop
+                        const touch = e.changedTouches[0];
+                        const fakeEvent = {
+                            clientX: touch.clientX,
+                            preventDefault: () => {}
+                        };
+                        handleDrop(fakeEvent, countWidth);
+                        
+                        cardEl.classList.remove('dragging');
+                        window.draggedCardId = null;
+                        window.draggedCardIndex = null;
+                        isDragging = false;
+                        e.preventDefault();
+                        e.stopPropagation();
+                    } else if (!hasMoved) {
+                        // Quick tap with no movement - remove card
+                        removeCard(card.id);
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                    // If hasMoved is true but not isDragging, it was a swipe to scroll
+                    // Don't prevent default - allow normal scrolling behavior
+                });
+
+                // Double click to remove (desktop)
+                cardEl.addEventListener('dblclick', () => {
+                    removeCard(card.id);
+                });
+
+                timeline.appendChild(cardEl);
+            });
+
+            updateStats();
+        }
+
+        function handleDrop(e, countWidth) {
+            if (!window.draggedCardId) return;
+
+            // Remove any preview element
+            const existingPreview = document.querySelector('.drag-preview');
+            if (existingPreview) {
+                existingPreview.remove();
+            }
+
+            const timeline = document.getElementById('timeline');
+            const rect = timeline.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const dropPosition = Math.floor(x / countWidth);
+
+            const draggedCardIndex = window.draggedCardIndex;
+            const draggedCard = placedCards[draggedCardIndex];
+            
+            if (!draggedCard) return;
+
+            const newPosition = calculateSnapPosition(dropPosition, draggedCardIndex, draggedCard);
+            
+            if (newPosition === null) return; // Invalid position
+
+            // Update card position
+            draggedCard.position = newPosition;
+            
+            // Clear action history since manual repositioning changes state
+            actionHistory = [];
+            
+            updateTimeline();
+        }
+
+        function calculateSnapPosition(dropPosition, cardIndex, card) {
+            const accelerationsEnabled = true; // Accelerations always enabled
+            let newPosition = dropPosition;
+            
+            // If this is not the first card, consider the previous card
+            if (cardIndex > 0) {
+                const prevCard = placedCards[cardIndex - 1];
+                const normalPosition = prevCard.position + prevCard.counts;
+                const accelPosition = prevCard.position + prevCard.counts - 2;
+                
+                if (accelerationsEnabled) {
+                    // Snap to nearest valid position
+                    const distToNormal = Math.abs(newPosition - normalPosition);
+                    const distToAccel = Math.abs(newPosition - accelPosition);
+                    newPosition = distToAccel < distToNormal ? accelPosition : normalPosition;
+                } else {
+                    // Without accelerations, must be at normal position or later
+                    newPosition = Math.max(normalPosition, newPosition);
+                }
+            } else {
+                // First card can't go before position 0
+                newPosition = Math.max(0, newPosition);
+            }
+
+            // Check if card fits within the timeline
+            if (newPosition + card.counts > TOTAL_COUNTS) {
+                return null;
+            }
+
+            // Check for collision with next card
+            if (cardIndex < placedCards.length - 1) {
+                const nextCard = placedCards[cardIndex + 1];
+                const nextNormalPosition = newPosition + card.counts;
+                const nextAccelPosition = newPosition + card.counts - 2;
+                
+                if (accelerationsEnabled) {
+                    if (nextCard.position !== nextNormalPosition && nextCard.position !== nextAccelPosition) {
+                        return null;
+                    }
+                } else {
+                    if (nextCard.position < nextNormalPosition) {
+                        return null;
+                    }
+                }
+            }
+
+            return newPosition;
+        }
+
+        function updateDragPreview(e, countWidth, cardIndex, card) {
+            const timeline = document.getElementById('timeline');
+            const rect = timeline.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const dropPosition = Math.floor(x / countWidth);
+
+            const snapPosition = calculateSnapPosition(dropPosition, cardIndex, card);
+            
+            if (snapPosition === null) return;
+
+            // Remove existing preview
+            let preview = document.querySelector('.drag-preview');
+            if (!preview) {
+                preview = document.createElement('div');
+                timeline.appendChild(preview);
+            }
+
+            // Copy the card's class for styling and check if this would be accelerated
+            preview.className = `drag-preview ${card.cardClass}`;
+            
+            // Check if this position would be an acceleration
+            if (cardIndex > 0) {
+                const prevCard = placedCards[cardIndex - 1];
+                const expectedAccelPosition = prevCard.position + prevCard.counts - 2;
+                if (snapPosition === expectedAccelPosition) {
+                    preview.classList.add('accelerated');
+                }
+            }
+            
+            preview.style.left = `${snapPosition * countWidth}px`;
+            preview.style.width = `${card.counts * countWidth}px`;
+            preview.textContent = card.counts;
+        }
+
+        function updateStats() {
+            // Calculate actual used counts by finding where the last card ends
+            const totalUsed = placedCards.length > 0
+                ? Math.max(...placedCards.map(card => card.position + card.counts))
+                : 0;
+            const remaining = TOTAL_COUNTS - totalUsed;
+            const completion = Math.round((totalUsed / TOTAL_COUNTS) * 100);
+
+            document.getElementById('used-counts').textContent = totalUsed;
+            document.getElementById('patterns-placed').textContent = placedCards.length;
+            document.getElementById('remaining-counts').textContent = remaining;
+            document.getElementById('completion').textContent = completion + '%';
+            
+            // Update autocomplete button text and state
+            const autocompleteBtn = document.querySelector('.autocomplete-btn');
+            if (totalUsed < TOTAL_COUNTS) {
+                const btnTarget = totalUsed < 32 ? 32 : 64;
+                autocompleteBtn.textContent = `Autocomplete to ${btnTarget}`;
+                autocompleteBtn.disabled = false;
+            } else {
+                autocompleteBtn.textContent = 'Autocomplete';
+                autocompleteBtn.disabled = true;
+            }
+
+            // Update undo button state
+            const undoBtn = document.getElementById('undo-btn');
+            undoBtn.disabled = actionHistory.length === 0;
+            
+            updateCombinationsDisplay();
+        }
+
+        function updateCombinationsDisplay() {
+            // Calculate actual used counts by finding where the last card ends
+            const currentUsed = placedCards.length > 0
+                ? Math.max(...placedCards.map(card => card.position + card.counts))
+                : 0;
+            const combinationsList = document.getElementById('combinations-list');
+            
+            // Get target from editable input
+            const targetInput = document.getElementById('autocomplete-target');
+            let target = parseInt(targetInput.value) || 32;
+            target = Math.max(1, Math.min(TOTAL_COUNTS, target));
+
+            // If current position has reached or passed the target, auto-advance to next reachable milestone
+            if (currentUsed >= target) {
+                const candidates = [32, 64];
+                let newTarget = null;
+                for (const candidate of candidates) {
+                    if (candidate > currentUsed) {
+                        const remaining = candidate - currentUsed;
+                        if (findCombinations(remaining).length > 0) {
+                            newTarget = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (newTarget !== null) {
+                    targetInput.value = newTarget;
+                    target = newTarget;
+                } else {
+                    // Timeline full or no valid combinations possible
+                    if (currentUsed >= TOTAL_COUNTS) {
+                        combinationsList.innerHTML = '<div class="no-combinations">Timeline is full (64 counts)!</div>';
+                    } else {
+                        combinationsList.innerHTML = '<div class="no-combinations">No valid combinations available</div>';
+                    }
+                    return;
+                }
+            }
+
+            if (currentUsed >= TOTAL_COUNTS) {
+                combinationsList.innerHTML = '<div class="no-combinations">Timeline is full (64 counts)!</div>';
+                return;
+            }
+            
+            const remaining = target - currentUsed;
+
+            if (remaining <= 0) {
+                combinationsList.innerHTML = `<div class="no-combinations">Already at ${target} counts!</div>`;
+                return;
+            }
+
+            const combinations = findCombinations(remaining);
+            
+            if (combinations.length === 0) {
+                combinationsList.innerHTML = `<div class="no-combinations">Can't fill ${remaining} counts</div>`;
+                return;
+            }
+
+            // Show a selection of combinations (max 6)
+            const maxToShow = Math.min(6, combinations.length);
+            let combosToShow = [];
+            
+            if (combinations.length <= maxToShow) {
+                combosToShow = combinations;
+            } else {
+                // Show a diverse sample
+                // All 8s (if exists)
+                if (combinations[0].eights > 0 && combinations[0].sixes === 0 && (combinations[0].fours || 0) === 0 && (combinations[0].twos || 0) === 0) {
+                    combosToShow.push(combinations[0]);
+                }
+                
+                // All 6s (if exists)
+                const allSixes = combinations.find(c => c.sixes > 0 && c.eights === 0 && (c.fours || 0) === 0 && (c.twos || 0) === 0);
+                if (allSixes && !combosToShow.includes(allSixes)) {
+                    combosToShow.push(allSixes);
+                }
+                
+                // Add some mixed ones
+                const step = Math.floor(combinations.length / maxToShow);
+                for (let i = 0; combosToShow.length < maxToShow && i < combinations.length; i += step) {
+                    if (i > 0 && i < combinations.length - 1 && !combosToShow.includes(combinations[i])) {
+                        combosToShow.push(combinations[i]);
+                    }
+                }
+                
+                // Fill remaining slots with random interesting ones
+                while (combosToShow.length < maxToShow && combosToShow.length < combinations.length) {
+                    const randomIndex = Math.floor(Math.random() * combinations.length);
+                    if (!combosToShow.includes(combinations[randomIndex])) {
+                        combosToShow.push(combinations[randomIndex]);
+                    }
+                }
+            }
+
+            // Format and display combinations
+            combinationsList.innerHTML = combosToShow.map((combo, index) => {
+                let parts = [];
+                if ((combo.twos || 0) > 0) {
+                    parts.push(`<span class="mini-card mini-card-2">2</span><span class="multiplier">×${combo.twos}</span>`);
+                }
+                if ((combo.fours || 0) > 0) {
+                    parts.push(`<span class="mini-card mini-card-4">4</span><span class="multiplier">×${combo.fours}</span>`);
+                }
+                if ((combo.sixes || 0) > 0) {
+                    parts.push(`<span class="mini-card mini-card-6">6</span><span class="multiplier">×${combo.sixes}</span>`);
+                }
+                if ((combo.eights || 0) > 0) {
+                    parts.push(`<span class="mini-card mini-card-8">8</span><span class="multiplier">×${combo.eights}</span>`);
+                }
+                const separator = '<span class="separator">+</span>';
+                return `<div class="combination-item" data-combo-index="${index}" data-twos="${combo.twos || 0}" data-fours="${combo.fours || 0}" data-sixes="${combo.sixes || 0}" data-eights="${combo.eights || 0}">${parts.join(separator)}</div>`;
+            }).join('');
+
+            // Add click handlers to combination items
+            document.querySelectorAll('.combination-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const twos = parseInt(item.dataset.twos);
+                    const fours = parseInt(item.dataset.fours);
+                    const sixes = parseInt(item.dataset.sixes);
+                    const eights = parseInt(item.dataset.eights);
+                    autocomplete({ twos, fours, sixes, eights });
+                });
+            });
+        }
+
+        function clearTimeline() {
+            placedCards = [];
+            usedCombinations.clear();
+            actionHistory = [];
+            document.getElementById('autocomplete-target').value = 32;
+            updateTimeline();
+        }
+
+        function undo() {
+            if (actionHistory.length === 0) {
+                return;
+            }
+
+            const lastAction = actionHistory.pop();
+            placedCards = placedCards.filter(card => !lastAction.cardIds.includes(card.id));
+
+            // If remaining cards end before 32, restore the target from before this action
+            const totalUsed = placedCards.length > 0
+                ? Math.max(...placedCards.map(card => card.position + card.counts))
+                : 0;
+            if (totalUsed < 32) {
+                document.getElementById('autocomplete-target').value = lastAction.targetBefore || 32;
+            }
+
+            updateTimeline();
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initTimeline();
+            updateTimeline();
+            updateCombinationsDisplay();
+
+            // Update combinations when target changes
+            const targetInput = document.getElementById('autocomplete-target');
+            targetInput.addEventListener('input', () => { updateCombinationsDisplay(); updateStats(); });
+            targetInput.addEventListener('change', () => { updateCombinationsDisplay(); updateStats(); });
+
+            // Setup scroll handle for touch scrolling on mobile
+            const scrollHandle = document.querySelector('.scroll-handle');
+            const timelineWrapper = document.getElementById('timeline-wrapper');
+            
+            if (scrollHandle && timelineWrapper) {
+                let startX = 0;
+                let scrollLeft = 0;
+                let isScrolling = false;
+
+                scrollHandle.addEventListener('touchstart', (e) => {
+                    isScrolling = true;
+                    startX = e.touches[0].pageX;
+                    scrollLeft = timelineWrapper.scrollLeft;
+                    e.preventDefault();
+                });
+
+                scrollHandle.addEventListener('touchmove', (e) => {
+                    if (!isScrolling) return;
+                    const x = e.touches[0].pageX;
+                    const walk = (startX - x) * 1.5; // Multiply for faster scrolling
+                    timelineWrapper.scrollLeft = scrollLeft + walk;
+                    e.preventDefault();
+                });
+
+                scrollHandle.addEventListener('touchend', () => {
+                    isScrolling = false;
+                });
+
+                scrollHandle.addEventListener('touchcancel', () => {
+                    isScrolling = false;
+                });
+            }
+        });
+
+        // Update timeline on resize
+        window.addEventListener('resize', updateTimeline);
+    </script>
+</body>
+</html>
